@@ -19,9 +19,24 @@ ENTRY = (
 
 
 def main() -> None:
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+    # Gate: the entry must be a single sentence of 1-200 UTF-8 characters.
+    encoded = ENTRY.encode("utf-8")
+    assert 1 <= len(encoded) <= 200, f"entry is {len(encoded)} bytes, want 1-200"
+    assert "\n" not in ENTRY, "entry must be a single line"
+    assert ENTRY.endswith(".") and ENTRY.count(".") == 1, (
+        "entry must be exactly one sentence"
+    )
+    # Robust output: prefer /output, fall back to a local ./output dir
+    # when the container root is not writable.
+    try:
+        os.makedirs("/output", exist_ok=True)
+        out_path = "/output/entry.txt"
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(ENTRY)
+    except OSError:
+        os.makedirs("output", exist_ok=True)
+        with open("output/entry.txt", "w", encoding="utf-8") as f:
+            f.write(ENTRY)
 
 
 if __name__ == "__main__":
